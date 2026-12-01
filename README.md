@@ -30,16 +30,22 @@ jupyter lab notebooks/eda_original_datasets.ipynb
 
 При повторном запуске ноутбук читает исходные файлы локально: `work/eda/hf_finance/has-text/` (три Parquet-файла) и `work/eda/hf_wine_labels/` (`data.yaml`, изображения и YOLO-разметка `train`, `valid`, `test`). Эти большие файлы не входят в Git. При необходимости пути можно задать через `FINANCE_SOURCE_DIR` и `WINE_SOURCE_DIR`.
 
-## Структура папки
+## Данные и разметка
+
+Собранные жалобы, фотографии и выгрузки Label Studio храним в [папке проекта на Google Диске](https://drive.google.com/drive/folders/1S076btK67OwIXJq8QgmVdJF0ByrqiWPy). Для работы с файлами скачайте папки `data/` и `annotations/` и положите их в корень репозитория.
+
+```text
+data/text/          жалобы для разметки
+data/images/        фотографии винных этикеток
+annotations/roma/   выгрузки Ромы
+annotations/gleb/   выгрузки Глеба
+annotations/agreed/ согласованная разметка
+```
+
+## Структура репозитория
 
 ```text
 docs/text/    правила разметки текстов, конфиг Label Studio и реестр источников
 docs/images/  правила разметки изображений, конфиг Label Studio и реестр источников
-data/text/    жалобы и задания для разметки
-data/images/  изображения и задания для разметки
-annotations/
-  roma/  первая независимая разметка
-  gleb/  вторая независимая разметка
-  agreed/       согласованная итоговая разметка
-notebooks/    анализ данных
+notebooks/    анализ исходных датасетов и зависимости
 ```
