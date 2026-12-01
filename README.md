@@ -32,15 +32,25 @@ jupyter lab notebooks/eda_original_datasets.ipynb
 
 ## Данные и разметка
 
-Собранные жалобы, фотографии и выгрузки Label Studio храним в [папке проекта на Google Диске](https://drive.google.com/drive/folders/1S076btK67OwIXJq8QgmVdJF0ByrqiWPy). Для работы с файлами скачайте папки `data/` и `annotations/` и положите их в корень репозитория.
+Датасеты и выгрузки Label Studio храним в [папке проекта на Google Диске](https://drive.google.com/drive/folders/1S076btK67OwIXJq8QgmVdJF0ByrqiWPy).
 
-```text
-data/text/          жалобы для разметки
-data/images/        фотографии винных этикеток
-annotations/roma/   выгрузки Ромы
-annotations/gleb/   выгрузки Глеба
-annotations/agreed/ согласованная разметка
-```
+| Папка на Диске | Что внутри |
+|---|---|
+| `data/original_datasets/` | Исходные данные эксперимента. Для текстов используем рабочую выборку из 10 000 жалоб CFPB. |
+| `data/images_for_annotation/` | Собранные фото винных этикеток для разметки |
+| `data/text_for_annotation/` | Собранные жалобы CFPB и FSPO для разметки |
+| `data/synthetic_data/images/` | Синтетические фото и метки YOLO в подпапках `images/` и `labels/` |
+| `data/synthetic_data/text/` | 10 000 жалоб после синонимической замены. В JSON записаны текст, класс и ID исходной жалобы. |
+| [Результаты разметки](https://drive.google.com/drive/folders/1C-TfLlDTeBmpfUsQ8tUPIbH278mjAT1b) | Индивидуальные выгрузки в `roma/` и `gleb/`, согласованная разметка в `agreed/` |
+
+Локальные пути в таблице указаны от корня репозитория.
+
+| Что скачиваем | Локальный путь |
+|---|---|
+| Собранные фото и жалобы | `data/images/` и `data/text/` соответственно |
+| Исходная выборка жалоб и синтетический JSON | `data/text/` |
+| Исходный набор Wine Labels и синтетические фото | `data/original_datasets/` и `data/synthetic_data/images/` соответственно |
+| Выгрузки разметки | `annotations/roma/`, `annotations/gleb/` и `annotations/agreed/` |
 
 ## Структура репозитория
 
