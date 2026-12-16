@@ -1,0 +1,25 @@
+variant,label,f1,support,correct
+baseline,Debt collection,0.9331322272498743,980,928
+baseline,Mortgage,0.9155206286836935,504,466
+baseline,Checking or savings account,0.9152542372881356,388,351
+baseline,Credit card,0.7168141592920354,128,81
+manual,Debt collection,0.9334677419354839,980,926
+manual,Mortgage,0.9212362911266201,504,462
+manual,Checking or savings account,0.9148665819567979,388,360
+manual,Credit card,0.7433628318584071,128,84
+small_synthetic,Debt collection,0.9306329113924051,980,919
+small_synthetic,Mortgage,0.9206349206349206,504,464
+small_synthetic,Checking or savings account,0.9049429657794676,388,357
+small_synthetic,Credit card,0.7368421052631579,128,84
+small_combined,Debt collection,0.9361702127659575,980,924
+small_combined,Mortgage,0.9216867469879518,504,459
+small_combined,Checking or savings account,0.9150823827629911,388,361
+small_combined,Credit card,0.7551867219917012,128,91
+synthetic,Debt collection,0.9405241935483871,980,933
+synthetic,Mortgage,0.9232303090727817,504,463
+synthetic,Checking or savings account,0.9139922978177151,388,356
+synthetic,Credit card,0.7264957264957265,128,85
+combined,Debt collection,0.9369918699186992,980,922
+combined,Mortgage,0.9258160237388724,504,468
+combined,Checking or savings account,0.9107373868046572,388,352
+combined,Credit card,0.7741935483870968,128,96

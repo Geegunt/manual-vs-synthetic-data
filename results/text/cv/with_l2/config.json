@@ -1,0 +1,34 @@
+{
+  "version": "textcnn-v1",
+  "config": {
+    "seed": 42,
+    "epochs": 10,
+    "batch": 64,
+    "lr": 0.001,
+    "length": 512,
+    "vocab": 30000,
+    "embedding": 128,
+    "kernels": [
+      3,
+      4,
+      5
+    ],
+    "filters": 128,
+    "dropout": 0.5,
+    "weight_decay": 0.0001,
+    "min_freq": 2,
+    "noise": [
+      0,
+      0.1,
+      0.2
+    ]
+  },
+  "classes": [
+    "Debt collection",
+    "Mortgage",
+    "Checking or savings account",
+    "Credit card"
+  ],
+  "pool": "1301f3b3f0701b0e0bfca6b5da9b325d78b1ae27bc8725e55dd0d7d2b4948b49",
+  "test_crc": 719097170
+}
