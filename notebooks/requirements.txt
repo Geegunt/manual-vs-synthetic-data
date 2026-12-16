@@ -5,3 +5,6 @@ Pillow
 PyYAML
 pyarrow
 jupyterlab
+torch>=2.6
+transformers>=4.56,<6
+scikit-learn>=1.2
