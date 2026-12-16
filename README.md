@@ -30,6 +30,10 @@ jupyter lab notebooks/eda_original_datasets.ipynb
 
 При повторном запуске ноутбук читает исходные файлы локально: `work/eda/hf_finance/has-text/` (три Parquet-файла) и `work/eda/hf_wine_labels/` (`data.yaml`, изображения и YOLO-разметка `train`, `valid`, `test`). Эти большие файлы не входят в Git. При необходимости пути можно задать через `FINANCE_SOURCE_DIR` и `WINE_SOURCE_DIR`.
 
+## EDA после обогащения
+
+В [ноутбуке с результатами](notebooks/eda_enriched_datasets.ipynb) сравниваем шесть вариантов обучающих выборок для текстов и изображений. Тестовые данные в анализ не входят. Для повторного запуска положите `text_experiments.zip` и `image_experiments.zip` в папку `work/` в корне проекта. Вместо архива текстов можно использовать папку `work/text_experiments/`.
+
 ## Данные и разметка
 
 Датасеты и выгрузки Label Studio храним в [папке проекта на Google Диске](https://drive.google.com/drive/folders/1S076btK67OwIXJq8QgmVdJF0ByrqiWPy).
@@ -121,7 +125,7 @@ zip -j work/text_experiments.zip work/text_experiments/{pool.jsonl,test.jsonl,su
 ```text
 docs/text/          правила разметки текстов, конфиг Label Studio и реестр источников
 docs/images/        правила разметки изображений, конфиг Label Studio и реестр источников
-notebooks/          общий анализ исходных датасетов и requirements.txt
+notebooks/          анализ датасетов до и после обогащения и requirements.txt
 notebooks/text/     разметка, аугментация, проверка качества и эксперименты с TextCNN
 notebooks/images/   разметка, аугментация, проверка качества и эксперименты с YOLO26n
 results/text/       метрики кросс-валидации и финального теста
