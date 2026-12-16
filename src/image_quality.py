@@ -1,13 +1,10 @@
 """Сравнение изображений и проверка переноса рамок YOLO."""
 
+import json
 import os
-import re
-from concurrent.futures import ThreadPoolExecutor
-from functools import partial
 from hashlib import sha256
 from pathlib import Path
 
-import cv2
 import numpy as np
 import pandas as pd
 from PIL import Image
@@ -23,9 +20,7 @@ def extract_features(paths, cache, batch_size=24, progress=None):
     device = (
         "cuda"
         if torch.cuda.is_available()
-        else "mps"
-        if torch.backends.mps.is_available()
-        else "cpu"
+        else "mps" if torch.backends.mps.is_available() else "cpu"
     )
     model = None
     vectors = np.empty((len(paths), 2048), dtype=np.float32)
@@ -78,147 +73,60 @@ CLASSES = {
 }
 
 
+# В новом экспорте Глеба четыре класса имеют номера 0–3.
+YOLO_TO_SOURCE = {0: 6, 1: 4, 2: 10, 3: 1}
+
+
 def pairs_table(original, synthetic):
-    sources = {
-        p.stem: p
-        for s in ("train", "valid", "test")
-        for p in (original / s / "images").glob("*.jpg")
-    }
-    images = {p.stem: p for p in (synthetic / "images").glob("*.png")}
-    labels = {p.stem: p for p in (synthetic / "labels").glob("*.txt")}
-    if not images or set(images) != set(labels):
-        raise ValueError(
-            f"Проверьте комплектность PNG и TXT в {synthetic}. "
-            f"Без пары файлов: {len(images.keys() ^ labels.keys())}."
-        )
+    """Связываем PNG и TXT с исходным снимком через manifest.csv."""
+    manifest = pd.read_csv(synthetic / "manifest.csv")
+    if manifest.empty or not manifest.image.is_unique or not manifest.label.is_unique:
+        raise ValueError("Проверьте уникальность изображений и меток в manifest.csv.")
+    for column, pattern in [("image", "photos/*.png"), ("label", "labels/*.txt")]:
+        found = {p.relative_to(synthetic).as_posix() for p in synthetic.glob(pattern)}
+        if found != set(manifest[column]):
+            raise ValueError(f"Файлы {pattern} не совпадают с manifest.csv.")
+
     rows = []
-    for key in sorted(images):
-        stem = re.sub(r"__aug\d+$", "", key)
-        src = sources[stem]
-        split = src.parents[1]
-        rows.append(
-            (
-                key,
-                split.name,
-                src,
-                images[key],
-                split / "labels" / (stem + ".txt"),
-                labels[key],
-            )
-        )
-    return pd.DataFrame(
-        rows, columns=["id", "split", "original", "synthetic", "src_txt", "aug_txt"]
-    )
-
-
-def estimate_transform(a, b, side=400):
-    """Находим поворот, общий масштаб и сдвиг только по пикселям."""
-    sift = cv2.SIFT_create(nfeatures=650, contrastThreshold=0.025)
-    scale = side / max(*a.shape, *b.shape)
-    small = [
-        cv2.resize(im, None, fx=scale, fy=scale, interpolation=cv2.INTER_LINEAR)
-        for im in (a, b)
-    ]
-    (ka, da), (kb, db) = [sift.detectAndCompute(im, None) for im in small]
-    if da is None or db is None or len(db) < 2:
-        return None
-    matches = cv2.BFMatcher().knnMatch(da, db, k=2)
-    good = [m for m, n in matches if m.distance < 0.72 * n.distance]
-    if len(good) < 6:
-        return None
-    x = np.float32([ka[m.queryIdx].pt for m in good])
-    y = np.float32([kb[m.trainIdx].pt for m in good])
-    matrix, mask = cv2.estimateAffinePartial2D(
-        x, y, method=cv2.RANSAC, ransacReprojThreshold=1.5
-    )
-    if matrix is None or mask.sum() < 6:
-        return None
-    # Корреляция интенсивностей на общей области позволяет отсеять ложные совмещения.
-    size = small[1].shape[::-1]
-    pred = cv2.warpAffine(small[0], matrix, size, borderValue=0)
-    valid = cv2.warpAffine(
-        np.ones_like(small[0]), matrix, size, flags=cv2.INTER_NEAREST
-    )
-    inside = cv2.erode(valid, np.ones((5, 5), np.uint8)).astype(bool)
-    if inside.sum() < 0.2 * small[0].size:
-        return None
-    u, v = [
-        cv2.GaussianBlur(im, (5, 5), 1.0)[inside].astype(np.float32)
-        for im in (pred, small[1])
-    ]
-    u -= u.mean()
-    v -= v.mean()
-    corr = (u @ v) / max(float(np.linalg.norm(u) * np.linalg.norm(v)), 1e-8)
-    if not np.isfinite(corr):
-        return None
-    # Переход от координат центров пикселей SIFT к исходному разрешению.
-    matrix[:, 2] = (
-        matrix[:, 2] + (np.eye(2) - matrix[:, :2]) @ np.full(2, 0.25)
-    ) / scale
-    return matrix, float(corr), int(mask.sum())
-
-
-def register(pair, cache):
-    src, dst = pair
-    key = sha256(src.read_bytes() + dst.read_bytes()).hexdigest()
-    file = cache / f"{key}.npy"
-    if file.exists():
-        return np.load(file)
-    a, b = [cv2.imread(str(p), cv2.IMREAD_GRAYSCALE) for p in pair]
-    first = None
-    for side in (400, max(*a.shape, *b.shape)):
-        fit = estimate_transform(a, b, side)
-        if fit is not None:
-            matrix, corr, n = fit
-            # При слабой корреляции яркости проверяем стабильность геометрии
-            # на двух разрешениях без использования исходных или синтетических меток.
-            if corr < 0.90:
-                if n < 30:
-                    continue
-                if first is None:
-                    first = matrix
-                    continue
-                h, w = a.shape
-                corners = np.array([[0, 0, 1], [w, 0, 1], [w, h, 1], [0, h, 1]])
-                delta = corners @ (matrix - first).T
-                if np.linalg.norm(delta, axis=1).max() > 1:
-                    continue
-            data = np.array([*matrix.ravel(), corr, n, *a.shape[::-1], *b.shape[::-1]])
-            tmp = file.with_suffix(f".{os.getpid()}.tmp")
-            with tmp.open("wb") as stream:
-                np.save(stream, data)
-            tmp.replace(file)
-            return data
-    return np.array([np.nan] * 8 + [*a.shape[::-1], *b.shape[::-1]])
-
-
-def register_pairs(pairs, cache, workers=4, progress=None):
-    cache = Path(cache) / "sift_v1"
-    cache.mkdir(parents=True, exist_ok=True)
-    inputs = zip(pairs.original, pairs.synthetic)
-    old_threads = cv2.getNumThreads()
-    cv2.setNumThreads(1)
-    results = []
-    try:
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            for i, fit in enumerate(
-                pool.map(partial(register, cache=cache), inputs), 1
+    for r in manifest.itertuples():
+        src = original / r.source
+        dst, label = synthetic / r.image, synthetic / r.label
+        src_txt = src.parents[1] / "labels" / (src.stem + ".txt")
+        if dst.stem != label.stem or not src.is_file() or not src_txt.is_file():
+            raise ValueError(f"Ошибка сопоставления для {r.image}")
+        params = json.loads(r.parameters)
+        matrix = params.get("matrix")
+        if matrix is None:
+            geom = {"dx", "dy", "angle", "scale", "shear_x", "shear_y"}
+            if r.method == "geometry" or any(
+                op in geom for op, _ in params.get("ops", [])
             ):
-                results.append(fit)
-                if progress and (i % 250 == 0 or i == len(pairs)):
-                    progress(i, len(pairs))
-    finally:
-        cv2.setNumThreads(old_threads)
-    return np.array(results)
+                raise ValueError(f"Нет матрицы для {r.image}")
+            matrix = np.eye(2, 3)
+        rows.append(
+            {
+                "id": dst.stem,
+                "split": src.parents[1].name,
+                "method": r.method,
+                "original": src,
+                "synthetic": dst,
+                "src_txt": src_txt,
+                "aug_txt": label,
+                "matrix": np.asarray(matrix, dtype=float),
+            }
+        )
+    return pd.DataFrame(rows)
 
 
-def boxes(path, size, matrix=None):
+def boxes(path, size, matrix=None, *, synthetic=False):
     """Переносим четыре угла каждой рамки, затем берём охватывающий прямоугольник."""
     grouped = {label: [] for label in CLASSES}
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         category, cx, cy, w, h = map(float, line.split())
+        if synthetic:
+            category = YOLO_TO_SOURCE[category]
         if category not in grouped:
             continue
         points = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]]) * [w / 2, h / 2]
@@ -238,21 +146,20 @@ def iou_matrix(a, b):
     return intersection / (area_a[:, None] + area_b - intersection)
 
 
-def projected_boxes(row, fit):
-    expected = boxes(row.src_txt, fit[8:10], fit[:6].reshape(2, 3))
-    for value in expected.values():
-        np.clip(value, 0, np.tile(fit[10:12], 2), out=value)
-    actual = boxes(row.aug_txt, fit[10:12])
+def projected_boxes(row):
+    with Image.open(row.original) as src, Image.open(row.synthetic) as dst:
+        expected = boxes(row.src_txt, src.size, row.matrix)
+        for value in expected.values():
+            np.clip(value, 0, np.tile(dst.size, 2), out=value)
+        actual = boxes(row.aug_txt, dst.size, synthetic=True)
     return expected, actual
 
 
-def measure(pairs, transforms):
+def measure(pairs):
     """Сопоставление один к одному внутри класса с максимальной суммой IoU."""
     records = []
-    for row, fit in zip(pairs.itertuples(), transforms, strict=True):
-        if not np.isfinite(fit[0]):
-            continue
-        expected, actual = projected_boxes(row, fit)
+    for row in pairs.itertuples():
+        expected, actual = projected_boxes(row)
         for key, label in CLASSES.items():
             scores = iou_matrix(expected[key], actual[key])
             ii, jj = linear_sum_assignment(scores, maximize=True)
