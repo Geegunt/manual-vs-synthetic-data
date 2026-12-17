@@ -1,0 +1,49 @@
+{
+  "version": "yolo26n-v1",
+  "sha256": "b2aaf8cafb61730af4a950444752019bf90f57902ab1a9508b3f6eb725ca91fb",
+  "settings": {
+    "model": "yolo26n.yaml",
+    "pretrained": false,
+    "resume": false,
+    "seed": 42,
+    "deterministic": true,
+    "epochs": 12,
+    "imgsz": 640,
+    "batch": 64,
+    "workers": 0,
+    "optimizer": "AdamW",
+    "lr0": 0.001,
+    "lrf": 0.01,
+    "weight_decay": 0.0005,
+    "warmup_epochs": 1.0,
+    "warmup_bias_lr": 0.001,
+    "patience": 0,
+    "amp": false,
+    "cache": false,
+    "multi_scale": 0.0,
+    "close_mosaic": 0,
+    "mosaic": 0.0,
+    "mixup": 0.0,
+    "cutmix": 0.0,
+    "scale": 0.0,
+    "translate": 0.0,
+    "fliplr": 0.0,
+    "hsv_h": 0.0,
+    "hsv_s": 0.0,
+    "hsv_v": 0.0
+  },
+  "darken": [
+    0,
+    20,
+    40
+  ],
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.7.1+cu126",
+    "torchvision": "0.22.1+cu126",
+    "ultralytics": "8.4.40",
+    "numpy": "1.26.4",
+    "pandas": "2.3.3",
+    "gpu_mib": 32494
+  }
+}

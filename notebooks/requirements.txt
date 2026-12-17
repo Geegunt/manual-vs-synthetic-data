@@ -1,15 +1,35 @@
+# Ноутбуки, файлы и визуализация
+jupyterlab
+ipython
+jinja2
+gdown
+pyarrow
+PyYAML
+matplotlib
+
+# Анализ данных и обучение
 numpy
 pandas>=2.0
-matplotlib
-Pillow
-PyYAML
-pyarrow
-jupyterlab
-torch>=2.6
-transformers>=4.56,<6
+scipy>=1.9
 scikit-learn>=1.2
+torch>=2.6
+
+# Обработка и генерация текстов
+transformers>=4.56,<6
+huggingface-hub
+nltk
+lemminflect
+ctranslate2
+sentencepiece
+sacremoses
+
+# Локальная генерация с Qwen на Mac с Apple Silicon
+mlx ; sys_platform == "darwin" and platform_machine == "arm64"
+mlx-lm ; sys_platform == "darwin" and platform_machine == "arm64"
+
+# Обработка изображений и детекция
+Pillow
+opencv-python>=4.5
 torchvision
 pytorch-fid==0.3.0
-opencv-python>=4.5
-scipy>=1.9
 ultralytics==8.4.40

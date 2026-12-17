@@ -5,6 +5,7 @@ __pycache__/
 
 # Модели и архивы
 *.zip
+!/results/reproducibility.zip
 *.7z
 *.tar
 *.tar.gz
