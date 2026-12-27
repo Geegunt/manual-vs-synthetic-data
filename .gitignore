@@ -21,3 +21,8 @@ __pycache__/
 # Собранные данные и выгрузки разметки (Google Диск)
 /data/
 /annotations/
+
+# Локальная распаковка и результаты новой серии YOLO26n
+yolo_data/
+quality_mix2000/
+results/yolo26n/
