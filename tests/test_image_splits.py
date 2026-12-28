@@ -81,7 +81,7 @@ class ImageSplitTests(unittest.TestCase):
 
 class MixedResultsTests(unittest.TestCase):
     def test_published_runs(self):
-        root = splits.ROOT / "results/images/mix2000"
+        root = splits.ROOT / "results/images/v2_mixed"
         plan = splits.read_mixed_summary((root / "summary.csv").read_bytes())
         for stage in ("cv", "final"):
             expected = plan.loc[plan.stage == stage, ["variant", "fold"]]
@@ -108,9 +108,9 @@ class MixedResultsTests(unittest.TestCase):
         import json
 
         results = splits.ROOT / "results"
-        root = results / "images/mix2000"
+        root = results / "images/v2_mixed"
         with ZipFile(results / "reproducibility.zip") as archive:
-            for series in ("yolo", "mix2000"):
+            for series in ("v1_augmentations", "v2_mixed"):
                 folder = results / "images" / series
                 for path in folder.rglob("*.csv"):
                     name = path.relative_to(results).as_posix()
