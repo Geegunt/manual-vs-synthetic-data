@@ -110,13 +110,16 @@ class MixedResultsTests(unittest.TestCase):
         results = splits.ROOT / "results"
         root = results / "images/mix2000"
         with ZipFile(results / "reproducibility.zip") as archive:
-            for path in root.rglob("*.csv"):
-                self.assertEqual(archive.read(path.relative_to(results).as_posix()), path.read_bytes())
-            for stage in ("cv", "final"):
-                prefix = f"images/mix2000/{stage}"
-                cfg = json.loads(archive.read(f"{prefix}/config.json"))
-                published = json.loads((root / stage / "config.json").read_text())
-                self.assertEqual(cfg, {k: v for k, v in published.items() if k != "environment"})
+            for series in ("yolo", "mix2000"):
+                folder = results / "images" / series
+                for path in folder.rglob("*.csv"):
+                    name = path.relative_to(results).as_posix()
+                    self.assertEqual(archive.read(name), path.read_bytes())
+                for stage in ("cv", "final"):
+                    prefix = f"images/{series}/{stage}"
+                    cfg = json.loads(archive.read(f"{prefix}/config.json"))
+                    published = json.loads((folder / stage / "config.json").read_text())
+                    self.assertEqual(cfg, {k: v for k, v in published.items() if k != "environment"})
             comparison = pd.read_csv(io.BytesIO(archive.read("comparison.csv")))
             mixed = comparison[comparison.task == "images_mix2000"].set_index("variant")
             self.assertCountEqual(mixed.index, splits.VARIANTS)
