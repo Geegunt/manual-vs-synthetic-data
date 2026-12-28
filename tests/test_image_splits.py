@@ -77,3 +77,51 @@ class ImageSplitTests(unittest.TestCase):
     def test_wrong_summary(self):
         with self.assertRaises(ValueError):
             splits.read_mixed_summary(b"variant,stage,fold\nbaseline,final,0\n")
+
+
+class MixedResultsTests(unittest.TestCase):
+    def test_published_runs(self):
+        root = splits.ROOT / "results/images/mix2000"
+        plan = splits.read_mixed_summary((root / "summary.csv").read_bytes())
+        for stage in ("cv", "final"):
+            expected = plan.loc[plan.stage == stage, ["variant", "fold"]]
+            costs = pd.read_csv(root / stage / "costs.csv")
+            history = pd.read_csv(root / stage / "history.csv")
+            keys = ["variant", "fold"]
+            self.assertCountEqual(
+                expected.itertuples(index=False, name=None),
+                costs[keys].itertuples(index=False, name=None),
+            )
+            self.assertCountEqual(
+                [(v, f, e) for v, f in expected.itertuples(index=False, name=None)
+                 for e in range(1, 13)],
+                history[keys + ["epoch"]].itertuples(index=False, name=None),
+            )
+        scores = pd.read_csv(root / "final/test_scores.csv")
+        self.assertCountEqual(
+            [(v, d) for v in splits.VARIANTS for d in (0, 20, 40)],
+            scores[["variant", "darken_pct"]].itertuples(index=False, name=None),
+        )
+
+    def test_reproducibility_archive(self):
+        import io
+        import json
+
+        results = splits.ROOT / "results"
+        root = results / "images/mix2000"
+        with ZipFile(results / "reproducibility.zip") as archive:
+            for path in root.rglob("*.csv"):
+                self.assertEqual(archive.read(path.relative_to(results).as_posix()), path.read_bytes())
+            for stage in ("cv", "final"):
+                prefix = f"images/mix2000/{stage}"
+                cfg = json.loads(archive.read(f"{prefix}/config.json"))
+                published = json.loads((root / stage / "config.json").read_text())
+                self.assertEqual(cfg, {k: v for k, v in published.items() if k != "environment"})
+            comparison = pd.read_csv(io.BytesIO(archive.read("comparison.csv")))
+            mixed = comparison[comparison.task == "images_mix2000"].set_index("variant")
+            self.assertCountEqual(mixed.index, splits.VARIANTS)
+            scores = pd.read_csv(root / "final/test_scores.csv")
+            for row in scores.itertuples():
+                if row.darken_pct in (0, 40):
+                    col = "test" if row.darken_pct == 0 else "noise"
+                    self.assertAlmostEqual(mixed.at[row.variant, col], row.map50_95 * 100)
